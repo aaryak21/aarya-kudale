@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ridgeline weather network — spring 2025 data health</title>
+<style>
+  @page { size: A4; margin: 12mm 14mm 10mm 14mm; }
+
+  html { background: #f2efe9; }
+  body {
+    margin: 0;
+    font: 9pt/1.4 Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    color: #1c1a17;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet {
+    width: 182mm;
+    margin: 12mm auto;
+    background: #fffdf8;
+    padding: 12mm 14mm;
+    box-shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+  @media print {
+    html { background: #fff; }
+    .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; background: #fff; }
+    .pagebreak { page-break-after: always; }
+  }
+
+  p { margin: 0 0 2mm; }
+  code { font: 6.9pt/1.3 ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+  .masthead {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 1.3pt solid #1c1a17; padding-bottom: 1.6mm; margin-bottom: 4.5mm;
+  }
+  .masthead .org {
+    font: 600 7pt/1 system-ui, "Segoe UI", Helvetica, sans-serif;
+    letter-spacing: .15em; text-transform: uppercase;
+  }
+  .masthead .meta { font: 6.9pt/1 system-ui, "Segoe UI", Helvetica, sans-serif; color: #6b6259; }
+
+  h1 { font-size: 19.5pt; font-weight: 400; line-height: 1.06; letter-spacing: -.4pt; margin: 0 0 2.4mm; }
+  h1 .sub { display: block; font-size: 10.5pt; color: #5c554d; letter-spacing: 0; margin-top: 1.8mm; line-height: 1.3; }
+
+  .standfirst {
+    font-size: 10pt; line-height: 1.4; margin: 0 0 5mm;
+    border-left: 2.5pt solid #1c1a17; padding-left: 4mm;
+  }
+
+  h2 {
+    font: 600 6.9pt/1 system-ui, "Segoe UI", Helvetica, sans-serif;
+    letter-spacing: .13em; text-transform: uppercase; color: #6b6259;
+    border-top: .6pt solid #d8d2c8; padding-top: 2mm;
+    margin: 5mm 0 2.2mm;
+  }
+  h2 .n { color: #8c2f1e; margin-right: 2mm; }
+
+  table.matrix {
+    border-collapse: collapse; width: 100%; table-layout: fixed;
+    font: 6.6pt/1 system-ui, "Segoe UI", Helvetica, sans-serif;
+  }
+  table.matrix th {
+    font-weight: 600; font-size: 6pt; letter-spacing: .03em; text-transform: uppercase;
+    color: #6b6259; text-align: center; padding: 0 0 1.4mm; vertical-align: bottom;
+  }
+  table.matrix th.l { text-align: left; }
+  table.matrix td { padding: 1.3mm 0; border-top: .5pt solid #e7e2d8; }
+  table.matrix td.sid { font-weight: 700; font-size: 7pt; }
+  table.matrix td.name { color: #4a453f; padding-right: 2mm; overflow: hidden; }
+  table.matrix td.c { text-align: center; text-transform: lowercase; border-left: 1.5mm solid #fffdf8; }
+  .ok  { background: #edf3ef; color: #2f5d50; }
+  .fix { background: #f7f0e0; color: #7a5410; }
+  .gap { background: #eceff2; color: #4a5560; }
+  .off { background: #f8eae5; color: #8c2f1e; font-weight: 700; }
+
+  .legend { font: 6.6pt/1.5 system-ui, "Segoe UI", Helvetica, sans-serif; color: #6b6259; margin-top: 1.8mm; }
+  .legend span { display: inline-block; padding: .3mm 1.4mm; margin-right: 1.2mm; font-size: 6.2pt; }
+
+  .decision { border-left: 3pt solid #8c2f1e; padding-left: 4.5mm; margin: 0 0 3mm; }
+  .decision h3 { font-size: 12.5pt; font-weight: 400; margin: 0 0 1.2mm; letter-spacing: -.2pt; }
+  .decision .where {
+    font: 600 6.8pt/1 system-ui, "Segoe UI", Helvetica, sans-serif;
+    letter-spacing: .12em; text-transform: uppercase; color: #8c2f1e; margin-bottom: 1.2mm;
+  }
+  ol.steps { margin: 0; padding-left: 5mm; }
+  ol.steps li { margin-bottom: .8mm; }
+
+  .aside { font-size: 8.4pt; line-height: 1.4; color: #38332e; }
+  .aside p { margin-bottom: 1.4mm; }
+
+  figure { margin: 0 0 1.5mm; }
+  figcaption { font: 7.2pt/1.45 system-ui, "Segoe UI", Helvetica, sans-serif; color: #4a453f; margin-top: 1.4mm; }
+  svg { width: 100%; height: auto; display: block; }
+  svg .grid { stroke: #e5e0d6; stroke-width: .7; }
+  svg .axis { font: 6.4px system-ui, "Segoe UI", Helvetica, sans-serif; fill: #918879; }
+  svg .net { fill: none; stroke: #bcb5a9; stroke-width: 1.3; }
+  svg .sta { fill: none; stroke: #8c2f1e; stroke-width: 1.3; }
+  svg .mark { stroke: #1c1a17; stroke-width: .7; stroke-dasharray: 2 2; }
+  svg .dot { fill: #8c2f1e; }
+  svg .callout { font: 500 6.8px system-ui, "Segoe UI", Helvetica, sans-serif; fill: #1c1a17; }
+  svg .callout.small { font: 6.2px system-ui, "Segoe UI", Helvetica, sans-serif; fill: #6b6259; }
+
+  table.findings {
+    border-collapse: collapse; width: 100%; table-layout: fixed;
+    font: 7pt/1.35 system-ui, "Segoe UI", Helvetica, sans-serif;
+  }
+  table.findings th {
+    text-align: left; font-weight: 600; font-size: 6pt; letter-spacing: .04em;
+    text-transform: uppercase; color: #6b6259; padding-bottom: 1.2mm; border-bottom: .6pt solid #d8d2c8;
+  }
+  table.findings td { padding: 1.1mm 2mm 1.1mm 0; border-bottom: .5pt solid #e7e2d8; vertical-align: top; }
+  table.findings td.sid { font-weight: 700; }
+  table.findings td.act { color: #8c2f1e; font-weight: 600; }
+
+  .foot {
+    display: flex; justify-content: space-between;
+    font: 6.4pt/1 system-ui, "Segoe UI", Helvetica, sans-serif; color: #918879;
+    border-top: .6pt solid #d8d2c8; padding-top: 1.6mm; margin-top: 4mm;
+  }
+  .small { font-size: 8pt; line-height: 1.38; }
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <!-- ================= PAGE 1 ================= -->
+  <div class="masthead">
+    <div class="org">Ridgeline Schools Weather Network</div>
+    <div class="meta">Spring climate summary · data health review · 8 stations, 1 Mar – 11 Apr 2025</div>
+  </div>
+
+  <h1>
+    Six weeks of weather data, checked.
+    <span class="sub">Five station-channels need care before the summary. One station needs a visit.</span>
+  </h1>
+
+  <p class="standfirst">
+    48,314 records, six weeks, eight stations. <strong>98.2% of them are usable</strong> once two
+    corrections are applied. The problems are concentrated in five station-channels — and one
+    station, S06, has a clock that is six hours wrong right now and will go wrong again after the
+    next power cut.
+  </p>
+
+  <h2><span class="n">01</span>Which data is good enough for the summary</h2>
+
+  <table class="matrix">
+    <colgroup>
+      <col style="width:9mm"><col style="width:45mm">
+      <col style="width:18mm"><col style="width:18mm"><col style="width:18mm">
+      <col style="width:18mm"><col style="width:18mm"><col style="width:18mm"><col style="width:18mm">
+    </colgroup>
+    <thead>
+      <tr>
+        <th class="l" colspan="2">Station</th>
+        <th>Temp</th><th>RH</th><th>Pressure</th><th>Wind</th><th>Dir</th><th>Rain</th><th>Sun</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="sid">S01</td><td class="name">Saddle Ridge Hut</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+      </tr>
+      <tr>
+        <td class="sid">S02</td><td class="name">North Mesa School</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c fix">fix</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+      </tr>
+      <tr>
+        <td class="sid">S03</td><td class="name">Valley Library</td>
+        <td class="c off">8% off</td><td class="c ok">ok</td><td class="c ok">ok</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+      </tr>
+      <tr>
+        <td class="sid">S04</td><td class="name">Foothills Community Garden</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c off">11% off</td><td class="c ok">ok</td>
+      </tr>
+      <tr>
+        <td class="sid">S05</td><td class="name">Eastside Rec Centre</td>
+        <td class="c ok">ok</td><td class="c off">8% off</td><td class="c ok">ok</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+      </tr>
+      <tr>
+        <td class="sid">S06</td><td class="name">South Hills Fire Station</td>
+        <td class="c fix">fix</td><td class="c fix">fix</td><td class="c fix">fix</td>
+        <td class="c fix">fix</td><td class="c fix">fix</td><td class="c fix">fix</td><td class="c fix">fix</td>
+      </tr>
+      <tr>
+        <td class="sid">S07</td><td class="name">Riverbend Farm</td>
+        <td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+        <td class="c off">41% off</td><td class="c ok">ok</td><td class="c ok">ok</td><td class="c ok">ok</td>
+      </tr>
+      <tr>
+        <td class="sid">S08</td><td class="name">Plains Grange Hall</td>
+        <td class="c gap">gap</td><td class="c gap">gap</td><td class="c gap">gap</td>
+        <td class="c gap">gap</td><td class="c gap">gap</td><td class="c gap">gap</td><td class="c gap">gap</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="legend">
+    <span class="ok">ok</span> use as it stands
+    <span class="fix">fix</span> usable after the stated correction
+    <span class="gap">gap</span> 4.8% of the period missing
+    <span class="off">n% off</span> that share of the period cannot be used
+  </div>
+
+  <p class="small" style="margin-top:3mm">
+    <strong>What "fix" means.</strong> S02's pressure board reads 6.5 hPa high from 21 March, when
+    the spare was fitted without calibration: subtract 6.5 and the station agrees with the network
+    to within 1 hPa. S06's logger is six hours slow from 24 March: add six hours to every timestamp
+    and it lines up exactly. Both corrections are measured from the data, not guessed.
+  </p>
+  <p class="small">
+    <strong>For the summary:</strong> average S01 separately — it is 1,300 m above the valley
+    stations and 9.7 °C colder, which is real. Leave S07's wind out from 26 March, and S03's
+    temperature out for 18–21 March and the four single readings listed overleaf.
+  </p>
+
+  <h2><span class="n">02</span>Where to send the volunteer technician</h2>
+
+  <div class="decision">
+    <div class="where">One hour, one station</div>
+    <h3>S06, South Hills Fire Station</h3>
+    <p>
+      The logger's clock is six hours slow and has been since 24 March, when the battery was swapped
+      and the time was set from the display. The display shows <em>local</em> time, six hours behind
+      UTC, so the volunteer did nothing wrong on the day — it looked right.
+    </p>
+    <p style="margin-bottom:1.4mm"><strong>What to do, in this order:</strong></p>
+    <ol class="steps">
+      <li><b>Check the time source first.</b> The logger should take its time from the GPS
+        receiver, not the screen. If the sync is off, that is the whole fault.</li>
+      <li><b>Set UTC and prove it against the <code>$GPRMC</code> sentence.</b> Never from the
+        display.</li>
+      <li><b>Check the backup cell.</b> A logger that forgets the time on a battery swap has a flat
+        one, and that is what makes the fault repeat.</li>
+      <li><b>Then the power.</b> This is the station that went flat after the cloudy week.</li>
+    </ol>
+  </div>
+
+  <p class="aside">
+    <strong>Why S06, and not S07.</strong> S07 needs a visit almost as much: its new anemometer has
+    read a third of the true wind since 26 March, and only a calibration constant brings those
+    seventeen days back. The difference is scope and recurrence. S06 is wrong in all seven channels,
+    wrong now, and it will fail silently again — a six-hour error still reads as a plausible time.
+    S07 is wrong in one channel, the log records the day it changed, and the loss is bounded. Fix
+    the fault that keeps spreading, then book S07 for the following week.
+  </p>
+  <p class="aside">
+    <strong>No visit needed</strong> for S05's humidity (recovered 11 March), S04's rain gauge (a
+    volunteer cleared it on 2 April) or S03's temperature (came and went on its own). S05's listed
+    position is 20 km from where its GPS insists it is: that is a typo on the install sheet, and
+    needs a pencil, not a technician.
+  </p>
+
+  <div class="foot">
+    <span>Ridgeline Schools Weather Network · data health review</span>
+    <span>Page 1 of 2</span>
+  </div>
+
+  <div class="pagebreak"></div>
+
+  <!-- ================= PAGE 2 ================= -->
+  <div class="masthead">
+    <div class="org">Evidence and method</div>
+    <div class="meta">Everything here comes from flags.csv</div>
+  </div>
+
+  <h2 style="margin-top:0"><span class="n">03</span>The clock at S06 — the clearest fault in the pack</h2>
+
+  <figure>
+    <svg viewBox="0 0 720 210" role="img" aria-label="S06 irradiance against the rest of the network, 23 to 26 March">
+<line x1="46" y1="184.0" x2="708" y2="184.0" class="grid"/>
+<text x="38" y="187.5" class="axis" text-anchor="end">0</text>
+<line x1="46" y1="122.2" x2="708" y2="122.2" class="grid"/>
+<text x="38" y="125.7" class="axis" text-anchor="end">400</text>
+<line x1="46" y1="60.4" x2="708" y2="60.4" class="grid"/>
+<text x="38" y="63.9" class="axis" text-anchor="end">800</text>
+<line x1="46.0" y1="14" x2="46.0" y2="184" class="grid"/>
+<text x="46.0" y="202" class="axis" text-anchor="middle">23 Mar</text>
+<line x1="266.7" y1="14" x2="266.7" y2="184" class="grid"/>
+<text x="266.7" y="202" class="axis" text-anchor="middle">24 Mar</text>
+<line x1="487.3" y1="14" x2="487.3" y2="184" class="grid"/>
+<text x="487.3" y="202" class="axis" text-anchor="middle">25 Mar</text>
+<text x="38" y="12" class="axis" text-anchor="end">W/m2</text>
+<path d="M46.0,158.2 L50.6,171.0 L55.2,178.0 L59.8,183.8 L64.4,184.0 L69.0,184.0 L73.6,184.0 L78.2,184.0 L82.8,184.0 L87.4,184.0 L92.0,184.0 L96.6,184.0 L101.2,184.0 L105.8,184.0 L110.4,184.0 L115.0,184.0 L119.6,184.0 L124.2,184.0 L128.8,184.0 L133.3,184.0 L137.9,184.0 L142.5,184.0 L147.1,184.0 L151.7,184.0 L156.3,184.0 L160.9,184.0 L165.5,179.5 L170.1,175.0 L174.7,160.7 L179.3,146.8 L183.9,132.1 L188.5,116.3 L193.1,100.1 L197.7,88.2 L202.3,73.5 L206.9,76.3 L211.5,65.9 L216.1,61.4 L220.7,60.7 L225.3,59.7 L229.9,61.9 L234.5,69.6 L239.1,77.4 L243.7,90.8 L248.3,103.6 L252.9,115.7 L257.5,127.7 L262.1,143.7 L266.7,157.0 L271.3,171.6 L275.9,177.7 L280.5,183.7 L285.1,183.8 L289.7,184.0 L294.2,184.0 L298.8,184.0 L303.4,184.0 L308.0,184.0 L312.6,184.0 L317.2,184.0 L321.8,184.0 L326.4,184.0 L331.0,184.0 L335.6,184.0 L340.2,184.0 L344.8,184.0 L349.4,184.0 L354.0,184.0 L358.6,184.0 L363.2,184.0 L367.8,184.0 L372.4,184.0 L377.0,184.0 L381.6,184.0 L386.2,181.1 L390.8,178.0 L395.4,167.5 L400.0,157.7 L404.6,144.7 L409.2,137.5 L413.8,117.7 L418.4,106.7 L423.0,101.0 L427.6,98.5 L432.2,90.3 L436.8,71.0 L441.4,62.7 L446.0,64.5 L450.6,65.0 L455.2,69.2 L459.8,78.9 L464.3,90.8 L468.9,97.6 L473.5,117.2 L478.1,128.5 L482.7,143.5 L487.3,156.5 L491.9,169.0 L496.5,176.4 L501.1,183.7 L505.7,183.8 L510.3,184.0 L514.9,184.0 L519.5,184.0 L524.1,184.0 L528.7,184.0 L533.3,184.0 L537.9,184.0 L542.5,184.0 L547.1,184.0 L551.7,184.0 L556.3,184.0 L560.9,184.0 L565.5,184.0 L570.1,184.0 L574.7,184.0 L579.3,184.0 L583.9,184.0 L588.5,184.0 L593.1,184.0 L597.7,184.0 L602.3,184.0 L606.9,179.2 L611.5,174.0 L616.1,160.5 L620.7,146.1 L625.2,130.8 L629.8,115.5 L634.4,99.9 L639.0,86.2 L643.6,76.3 L648.2,69.0 L652.8,63.1 L657.4,63.9 L662.0,67.2 L666.6,64.8 L671.2,70.9 L675.8,78.4 L680.4,85.6 L685.0,96.7 L689.6,106.4 L694.2,116.2 L698.8,131.6 L703.4,146.0" class="net"/>
+<path d="M46.0,154.9 L50.6,169.8 L55.2,176.9 L59.8,183.8 L64.4,184.0 L69.0,184.0 L73.6,184.0 L78.2,184.0 L82.8,184.0 L87.4,184.0 L92.0,184.0 L96.6,184.0 L101.2,184.0 L105.8,184.0 L110.4,184.0 L115.0,184.0 L119.6,184.0 L124.2,184.0 L128.8,184.0 L133.3,184.0 L137.9,184.0 L142.5,184.0 L147.1,184.0 L151.7,184.0 L156.3,184.0 L160.9,184.0 L165.5,179.2 L170.1,174.7 L174.7,159.4 L179.3,147.7 L183.9,131.8 L188.5,116.2 L193.1,98.4 L197.7,89.3 L202.3,81.2 L206.9,67.5 L211.5,47.1 L216.1,55.6 L220.7,57.6 L225.3,52.8 L229.9,70.1 L234.5,61.3 L239.1,80.3 L243.7,90.8 L248.3,96.2 L252.9,116.0 L257.5,115.7 L262.1,138.4 L266.7,154.8 L271.3,170.4 L275.9,177.2 L280.5,183.8 L285.1,184.0 L289.7,184.0 L294.2,184.0 L298.8,184.0 L303.4,184.0 L308.0,184.0 L312.6,184.0 L317.2,184.0 L321.8,184.0 L326.4,184.0 L331.0,184.0 L335.6,184.0 L340.2,184.0 L344.8,184.0 L349.4,184.0 L354.0,184.0 L358.6,184.0 L363.2,184.0 L367.8,184.0 L372.4,184.0 L377.0,184.0 L381.6,184.0 L386.2,179.1 L390.8,174.7 L395.4,159.4 L400.0,147.7 L404.6,123.7 L409.2,117.1 L413.8,104.3 L363.2,88.6 L367.8,87.7 L372.4,81.7 L377.0,77.7 L381.6,74.6 L386.2,72.6 L390.8,61.4 L395.4,80.5 L400.0,82.6 L404.6,90.7 L409.2,105.6 L413.8,118.5 L418.4,125.9 L423.0,130.4 L427.6,148.5 L432.2,154.0 L436.8,171.3 L441.4,177.8 L446.0,183.7 L450.6,183.8 L455.2,184.0 L459.8,184.0 L464.3,184.0 L468.9,184.0 L473.5,184.0 L478.1,184.0 L482.7,184.0 L487.3,184.0 L491.9,184.0 L496.5,184.0 L501.1,184.0 L505.7,184.0 L510.3,184.0 L514.9,184.0 L519.5,184.0 L524.1,184.0 L528.7,184.0 L533.3,184.0 L537.9,184.0 L542.5,184.0 L547.1,184.0 L551.7,178.9 L556.3,173.5 L560.9,158.3 L565.5,144.6 L570.1,125.0 L574.7,111.2 L579.3,97.8 L583.9,81.7 L588.5,70.1 L593.1,74.3 L597.7,49.4 L602.3,55.3 L606.9,57.1 L611.5,71.5 L616.1,74.0 L620.7,78.9 L625.2,84.3 L629.8,97.9 L634.4,99.8 L639.0,115.4 L643.6,134.1 L648.2,148.0 L652.8,156.8 L657.4,170.1 L662.0,176.9 L666.6,183.7 L671.2,183.8 L675.8,184.0 L680.4,184.0 L685.0,184.0 L689.6,184.0 L694.2,184.0 L698.8,184.0 L703.4,184.0" class="sta"/>
+<line x1="413.8" y1="14" x2="413.8" y2="184" class="mark"/>
+<circle cx="360.1" cy="102.9" r="3.2" class="dot"/>
+<text x="407.8" y="30" class="callout" text-anchor="end">clock steps back 6 h</text>
+<text x="407.8" y="44" class="callout small" text-anchor="end">16:00 Tuesday, then 10:10 again</text>
+</svg>
+    <figcaption>
+      S06 irradiance (red) against the median of the other seven stations (grey), 23–26 March. At
+      16:00 on the 24th the logger's clock steps back six hours, so its next record is stamped 10:10
+      with midday sunlight on it, and the trace folds back over itself. The station logs more than
+      600 readings of sunlight with the sun below the horizon; after the six-hour shift there are
+      none, and its brightest reading of each day lands within fifteen minutes of solar noon — as
+      every other station's does.
+    </figcaption>
+  </figure>
+
+  <h2><span class="n">04</span>Everything the checker found — 14 flags, grouped here into 11 faults</h2>
+
+  <table class="findings">
+    <colgroup><col style="width:11mm"><col style="width:32mm"><col><col style="width:17mm"></colgroup>
+    <thead>
+      <tr><th>Station</th><th>Period</th><th>Finding</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="sid">S01</td><td>whole record</td>
+        <td>Runs 9.7 °C below the network; its height accounts for most of it</td>
+        <td class="act">keep</td></tr>
+      <tr><td class="sid">S02</td><td>from 21 Mar 17:20</td>
+        <td>Pressure board 6.5 hPa high after an uncalibrated swap</td>
+        <td class="act">correct</td></tr>
+      <tr><td class="sid">S03</td><td>5 Mar – 8 Apr</td>
+        <td>Four isolated impossible temperatures, −40.0 and 85.0 °C</td>
+        <td class="act">exclude</td></tr>
+      <tr><td class="sid">S03</td><td>18–21 Mar</td>
+        <td>Temperature frozen at exactly 6.5 °C for 80 hours</td>
+        <td class="act">exclude</td></tr>
+      <tr><td class="sid">S04</td><td>29 Mar – 2 Apr</td>
+        <td>Gauge dry while the network took 29 mm, then 33 mm dumped in 30 minutes</td>
+        <td class="act">exclude</td></tr>
+      <tr><td class="sid">S05</td><td>—</td>
+        <td>Install-sheet latitude 20.5 km from every GPS fix</td>
+        <td class="act">correct</td></tr>
+      <tr><td class="sid">S05</td><td>7–11 Mar</td>
+        <td>Humidity pinned at 100% then climbing to 105%, while the network fell to 17%</td>
+        <td class="act">exclude</td></tr>
+      <tr><td class="sid">S06</td><td>from 24 Mar 16:10</td>
+        <td>Logger clock six hours slow</td>
+        <td class="act">correct</td></tr>
+      <tr><td class="sid">S07</td><td>from 26 Mar</td>
+        <td>Wind reads a third of the network after an anemometer change</td>
+        <td class="act">exclude</td></tr>
+      <tr><td class="sid">S08</td><td>16–18 Mar</td>
+        <td>35.8 hours missing, 214 intervals</td>
+        <td class="act">exclude</td></tr>
+      <tr><td class="sid">S08</td><td>5 Apr</td>
+        <td>One day stored twice, 144 identical rows</td>
+        <td class="act">exclude</td></tr>
+    </tbody>
+  </table>
+
+  <h2><span class="n">05</span>Three things that look wrong and are not</h2>
+
+  <p class="aside">
+    <strong>S01 is not broken, it is on a mountain.</strong> It averages 9.7 °C colder and carries
+    about 60% more wind than the valley stations. Height explains most of the temperature; the rest
+    is a ridge that catches wind every day of the record, not from a date onwards. Keep it, but do
+    not put it in the same average without saying so. <strong>The white paint at S04 did not bend
+    the thermometer</strong> — the fence and post were repainted on 15 March, and its temperature
+    does not step at all across that date. And <strong>100% humidity in wet weather is real</strong>;
+    it is the readings <em>above</em> 100% that are not.
+  </p>
+
+  <h2><span class="n">06</span>How this was produced, and what it cannot tell you</h2>
+
+  <p class="small">
+    One command, standard-library Python, no services: <code>python qc_check.py &lt;pack&gt;</code>
+    writes <code>flags.csv</code>. The checks are physical limits, isolated spikes, sensors frozen
+    for hours, humidity above 100%, network-median comparisons for step changes in pressure,
+    temperature and wind, rain under-catch, irradiance against the sun's calculated position, and
+    GPS against the install sheet. The clock is settled first: a station six hours out otherwise
+    looks like five separate faults.
+  </p>
+  <p class="small">
+    <strong>Limits.</strong> There is no reference instrument in this pack, so nothing proves a
+    sensor is <em>absolutely</em> right — only that it agrees with its neighbours and with physics.
+    S02's 6.5 hPa is measured against the network, not a barometer. S07's factor is known to about
+    ±20%, which is why its wind is excluded rather than corrected. And the sun check that validates
+    every clock is arithmetic, not measurement: solar noon at S04 on 20 March works out to 19:08 UTC
+    by hand, and every station's brightest reading of the day falls within a quarter of an hour of it.
+  </p>
+
+  <div class="foot">
+    <span>Ridgeline Schools Weather Network · data health review</span>
+    <span>Page 2 of 2</span>
+  </div>
+
+</div>
+</body>
+</html>
