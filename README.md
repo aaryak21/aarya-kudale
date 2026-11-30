@@ -3,7 +3,7 @@ kudaleaarya21@gmail.com
 3-MINUTE VIDEO LINK:https://youtu.be/enU0Vpp_Ce4
 Run: python qc_check.py <path-to-data-pack>
 
-Repo: https://github.com/aaryak21/aeron-assignment.git
+Repo: https://github.com/aaryak21/aarya-kudale
 
 # Ridgeline weather network — data quality check
 
